@@ -200,7 +200,7 @@
                                 v-if="form.deliveryMethod === 'delivery'"
                                 class="mt-1 text-[11px] text-sushi-silver/55 sm:text-xs"
                             >
-                                {{ t.checkout_delivery_city_note }}
+                                {{ t.checkout_delivery_zone_note }}
                             </p>
                         </div>
 
@@ -219,6 +219,63 @@
                             v-if="form.deliveryMethod === 'delivery'"
                             class="space-y-4 bg-sushi-first/10 border border-sushi-first rounded-lg p-4"
                         >
+                            <div>
+                                <label for="checkout-delivery-zone" class="mb-2 block text-sm font-semibold text-sushi-silver/90">
+                                    {{ t.checkout_delivery_zone_label }}
+                                    <span class="text-red-400">{{ t.checkout_required }}</span>
+                                </label>
+                                <div class="relative">
+                                    <select
+                                        id="checkout-delivery-zone"
+                                        v-model="form.deliveryZone"
+                                        required
+                                        class="w-full appearance-none rounded-lg border-2 bg-sushi-first px-4 py-3 pr-11 font-sans text-sm font-medium shadow-sm transition-all hover:border-sushi-gold/55 focus:border-sushi-gold focus:outline-none focus:ring-2 focus:ring-sushi-gold/30 sm:text-base"
+                                        :class="[
+                                            getError('delivery.zone') ? 'border-red-400' : 'border-sushi-gold/30',
+                                            form.deliveryZone ? 'text-sushi-silver' : 'text-sushi-silver/55',
+                                        ]"
+                                    >
+                                        <option value="" disabled class="bg-sushi-first text-sushi-silver/60">
+                                            {{ t.checkout_delivery_zone_placeholder }}
+                                        </option>
+                                        <optgroup :label="t.checkout_delivery_zone_city_group" class="bg-sushi-dark text-sushi-gold">
+                                            <option
+                                                v-for="zone in cityDeliveryZones"
+                                                :key="zone.code"
+                                                :value="zone.code"
+                                                class="bg-sushi-first text-sushi-silver"
+                                            >
+                                                {{ zone.name }}
+                                            </option>
+                                        </optgroup>
+                                        <optgroup :label="t.checkout_delivery_zone_suburbs_group" class="bg-sushi-dark text-sushi-gold">
+                                            <option
+                                                v-for="zone in suburbDeliveryZones"
+                                                :key="zone.code"
+                                                :value="zone.code"
+                                                class="bg-sushi-first text-sushi-silver"
+                                            >
+                                                {{ zone.name }} — {{ money(zone.price) }} {{ cartStore.currency }}
+                                            </option>
+                                        </optgroup>
+                                    </select>
+                                    <i
+                                        class="fa-solid fa-chevron-down pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-sushi-gold"
+                                        aria-hidden="true"
+                                    ></i>
+                                </div>
+                                <p v-if="getError('delivery.zone')" class="mt-1 text-xs text-red-400">
+                                    {{ getError('delivery.zone') }}
+                                </p>
+                                <p
+                                    v-else-if="isSuburbDeliveryZone && !deliveryMinimumMet"
+                                    class="mt-2 rounded bg-sushi-gold/10 p-2 text-xs leading-relaxed text-sushi-gold"
+                                >
+                                    💡 {{ t.cart_summary_suburb_minimum_add }} {{ amountUntilDeliveryMinimum }}
+                                    {{ cartStore.currency }} — {{ t.cart_summary_suburb_minimum_text }}
+                                </p>
+                            </div>
+
                             <!-- Тип адреса -->
                             <div>
                                 <label class="block text-sm font-medium text-sushi-silver mb-3">
@@ -485,7 +542,7 @@
                         <div class="flex flex-col sm:flex-row gap-3 pt-4">
                             <button
                                 type="submit"
-                                :disabled="isSubmitting || !form.privacyAccepted"
+                                :disabled="isSubmitting || !form.privacyAccepted || !deliveryMinimumMet"
                                 class="w-full sm:flex-1 bg-sushi-gold hover:bg-sushi-gold_op text-sushi-dark py-3 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
                             >
                                 {{ isSubmitting ? t.checkout_submitting : t.checkout_submit }}
@@ -530,6 +587,10 @@
             default: 'delivery',
             validator: (value) => ['pickup', 'delivery'].includes(value),
         },
+        initialDeliveryZone: {
+            type: String,
+            default: '',
+        },
     })
 
     const emit = defineEmits(['close', 'order-success'])
@@ -549,6 +610,7 @@
         phoneCode: '+373', // MD по умолчанию
         email: '',
         deliveryMethod: props.initialDeliveryMethod,
+        deliveryZone: props.initialDeliveryZone,
         addressType: 'apartment',
         address: '',
         houseNumber: '',
@@ -578,10 +640,16 @@
                 document.body.style.overflow = 'hidden'
                 isClosing.value = false
                 form.value.deliveryMethod = props.initialDeliveryMethod
+                form.value.deliveryZone = props.initialDeliveryZone
             } else {
                 document.body.style.overflow = ''
             }
         }
+    )
+
+    watch(
+        () => form.value.deliveryZone,
+        (zoneCode) => cartStore.setSelectedDeliveryZone(zoneCode)
     )
 
     // Склонение слова "товар"
@@ -602,8 +670,21 @@
         return t.item_5 // товаров
     })
 
+    const cityDeliveryZones = computed(() => cartStore.deliverySettings.zones.city)
+    const suburbDeliveryZones = computed(() => cartStore.deliverySettings.zones.suburbs)
+    const selectedDeliveryZone = computed(() =>
+        cartStore.allDeliveryZones.find((zone) => zone.code === form.value.deliveryZone)
+    )
+    const isSuburbDeliveryZone = computed(() => selectedDeliveryZone.value?.group === 'suburb')
+    const deliveryMinimumMet = computed(
+        () => form.value.deliveryMethod === 'pickup' || cartStore.deliveryMinimumMetForZone(form.value.deliveryZone)
+    )
+    const amountUntilDeliveryMinimum = computed(() =>
+        cartStore.amountUntilDeliveryMinimumForZone(form.value.deliveryZone)
+    )
+
     const deliveryCostView = computed(() => {
-        return form.value.deliveryMethod === 'pickup' ? 0 : parseFloat(cartStore.deliveryCost || 0)
+        return form.value.deliveryMethod === 'pickup' ? 0 : cartStore.deliveryCostForZone(form.value.deliveryZone)
     })
 
     const totalWithDeliveryView = computed(() => {
@@ -638,6 +719,7 @@
             phone: '',
             email: '',
             deliveryMethod: props.initialDeliveryMethod,
+            deliveryZone: props.initialDeliveryZone,
             addressType: 'apartment',
             address: '',
             houseNumber: '',
@@ -712,6 +794,7 @@
             delivery: {
                 method: form.value.deliveryMethod,
                 ...(form.value.deliveryMethod === 'delivery' && {
+                    zone: form.value.deliveryZone,
                     addressType: form.value.addressType,
                     address: form.value.address,
                     houseNumber: form.value.houseNumber,

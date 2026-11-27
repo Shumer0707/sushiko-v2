@@ -38,13 +38,18 @@
                     :currency="cartStore.currency"
                     :locale="$page.props.locale"
                     v-model:delivery-enabled="courierDeliveryEnabled"
+                    :delivery-zone="cartStore.selectedDeliveryZoneCode"
                     :delivery-cost="selectedDeliveryCost"
                     :is-free-delivery="courierDeliveryEnabled && cartStore.isFreeDelivery"
                     :is-high-delivery-cost="courierDeliveryEnabled && cartStore.hasHighDeliveryCost"
                     :amount-until-standard-delivery="cartStore.amountUntilStandardDelivery"
                     :standard-delivery-cost="cartStore.deliverySettings.deliveryCost"
                     :amount-until-free="cartStore.amountUntilFreeDelivery"
+                    :is-suburb-delivery-zone="cartStore.selectedDeliveryZone?.group === 'suburb'"
+                    :delivery-minimum-met="cartStore.deliveryMinimumMet"
+                    :amount-until-delivery-minimum="cartStore.amountUntilDeliveryMinimum"
                     :total-with-delivery="selectedTotal"
+                    @update:delivery-zone="cartStore.setSelectedDeliveryZone"
                     @checkout="showCheckoutModal = true"
                     @clear="clearCart"
                 />
@@ -73,6 +78,7 @@
     <CheckoutModal
         :is-open="showCheckoutModal"
         :initial-delivery-method="courierDeliveryEnabled ? 'delivery' : 'pickup'"
+        :initial-delivery-zone="cartStore.selectedDeliveryZoneCode || ''"
         @close="showCheckoutModal = false"
         @order-success="resetDeliveryPreference"
     />
@@ -102,6 +108,7 @@
     }
 
     const deliveryPreferenceKey = 'sushiko_delivery_enabled'
+    const deliveryZonePreferenceKey = 'sushiko_delivery_zone'
 
     const loadDeliveryPreference = () => {
         try {
@@ -116,6 +123,12 @@
     const showCheckoutModal = ref(false)
     const courierDeliveryEnabled = ref(loadDeliveryPreference())
 
+    try {
+        cartStore.setSelectedDeliveryZone(localStorage.getItem(deliveryZonePreferenceKey))
+    } catch (error) {
+        console.error('Delivery zone preference load error:', error)
+    }
+
     watch(courierDeliveryEnabled, (isEnabled) => {
         try {
             localStorage.setItem(deliveryPreferenceKey, String(isEnabled))
@@ -123,6 +136,21 @@
             console.error('Delivery preference save error:', error)
         }
     })
+
+    watch(
+        () => cartStore.selectedDeliveryZoneCode,
+        (zoneCode) => {
+            try {
+                if (zoneCode) {
+                    localStorage.setItem(deliveryZonePreferenceKey, zoneCode)
+                } else {
+                    localStorage.removeItem(deliveryZonePreferenceKey)
+                }
+            } catch (error) {
+                console.error('Delivery zone preference save error:', error)
+            }
+        }
+    )
 
     const resetDeliveryPreference = () => {
         courierDeliveryEnabled.value = true

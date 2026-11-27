@@ -241,45 +241,58 @@
                     {{ __('mail.order_email_delivery_pickup_hours') }}
                 </div>
             @else
-                <div class="info-row">
-                    <span class="label">{{ __('mail.order_email_delivery_address_label') }}</span>
-                </div>
                 <div style="background: white; padding: 15px; border-radius: 5px; margin-top: 10px;">
-                    <strong>{{ $order['delivery']['address'] }}, {{ $order['delivery']['houseNumber'] }}</strong>
-                    @if ($order['delivery']['addressType'] === 'apartment')
-                        @php
-                            $details = [];
-
-                            if (!empty($order['delivery']['apartmentNumber'] ?? null)) {
-                                $details[] = __('mail.order_email_delivery_address_apartment', [
-                                    'apartment' => $order['delivery']['apartmentNumber'],
-                                ]);
-                            }
-
-                            if (!empty($order['delivery']['entrance'] ?? null)) {
-                                $details[] = __('mail.order_email_delivery_address_entrance', [
-                                    'entrance' => $order['delivery']['entrance'],
-                                ]);
-                            }
-
-                            if (!empty($order['delivery']['floor'] ?? null)) {
-                                $details[] = __('mail.order_email_delivery_address_floor', [
-                                    'floor' => $order['delivery']['floor'],
-                                ]);
-                            }
-
-                            if (!empty($order['delivery']['intercom'] ?? null)) {
-                                $details[] = __('mail.order_email_delivery_address_intercom', [
-                                    'intercom' => $order['delivery']['intercom'],
-                                ]);
-                            }
-                        @endphp
-
-                        @if (!empty($details))
-                            <br>
-                            {{ implode(', ', $details) }}
-                        @endif
+                    @if (!empty($order['delivery']['zoneName'] ?? null))
+                        <div style="padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid #eeeeee;">
+                            <div class="label" style="margin-bottom: 4px;">
+                                {{ __('mail.order_email_delivery_zone_label') }}
+                            </div>
+                            <div class="value"><strong>{{ $order['delivery']['zoneName'] }}</strong></div>
+                        </div>
                     @endif
+
+                    <div>
+                        <div class="label" style="margin-bottom: 4px;">
+                            {{ __('mail.order_email_delivery_address_label') }}
+                        </div>
+                        <div class="value">
+                            <strong>{{ $order['delivery']['address'] }}, {{ $order['delivery']['houseNumber'] }}</strong>
+                            @if ($order['delivery']['addressType'] === 'apartment')
+                                @php
+                                    $details = [];
+
+                                    if (!empty($order['delivery']['apartmentNumber'] ?? null)) {
+                                        $details[] = __('mail.order_email_delivery_address_apartment', [
+                                            'apartment' => $order['delivery']['apartmentNumber'],
+                                        ]);
+                                    }
+
+                                    if (!empty($order['delivery']['entrance'] ?? null)) {
+                                        $details[] = __('mail.order_email_delivery_address_entrance', [
+                                            'entrance' => $order['delivery']['entrance'],
+                                        ]);
+                                    }
+
+                                    if (!empty($order['delivery']['floor'] ?? null)) {
+                                        $details[] = __('mail.order_email_delivery_address_floor', [
+                                            'floor' => $order['delivery']['floor'],
+                                        ]);
+                                    }
+
+                                    if (!empty($order['delivery']['intercom'] ?? null)) {
+                                        $details[] = __('mail.order_email_delivery_address_intercom', [
+                                            'intercom' => $order['delivery']['intercom'],
+                                        ]);
+                                    }
+                                @endphp
+
+                                @if (!empty($details))
+                                    <br>
+                                    {{ implode(', ', $details) }}
+                                @endif
+                            @endif
+                        </div>
+                    </div>
 
                 </div>
             @endif

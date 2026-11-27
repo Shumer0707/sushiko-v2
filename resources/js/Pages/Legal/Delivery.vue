@@ -6,7 +6,7 @@
 
     const page = usePage()
     const t = page.props.translations.legal
-    const common = page.props.translations.common
+    const deliveryZones = page.props.deliveryZones
 
     const deliveryRates = [
         { range: t.delivery_rate_below_200, cost: t.delivery_cost_100 },
@@ -14,7 +14,6 @@
         { range: t.delivery_rate_from_600, cost: t.delivery_cost_free, featured: true },
     ]
 
-    const phoneHref = `tel:${common.contacts_phone_number.replace(/\s+/g, '')}`
 </script>
 
 <template>
@@ -47,6 +46,10 @@
                             {{ t.delivery_courier_title }}
                         </h2>
 
+                        <h3 class="mb-3 text-base font-semibold text-sushi-silver sm:text-lg">
+                            {{ t.delivery_city_rates_title }}
+                        </h3>
+
                         <div class="grid gap-3 md:grid-cols-3">
                             <div
                                 v-for="rate in deliveryRates"
@@ -63,15 +66,24 @@
                             </div>
                         </div>
 
-                        <p class="mt-5 rounded-xl border border-sushi-gold/25 bg-sushi-first/45 p-4 text-sm leading-relaxed text-sushi-silver/80 sm:text-base">
-                            {{ t.delivery_outside_city_prefix }}
-                            <a
-                                :href="phoneHref"
-                                class="whitespace-nowrap font-semibold text-sushi-gold underline decoration-sushi-gold/60 underline-offset-4 transition hover:text-sushi-silver"
-                            >
-                                {{ common.contacts_phone_number }}
-                            </a>.
-                        </p>
+                        <div class="mt-7">
+                            <h3 class="text-base font-semibold text-sushi-silver sm:text-lg">
+                                {{ t.delivery_suburb_rates_title }}
+                            </h3>
+                            <p class="mt-1 text-sm leading-relaxed text-sushi-silver/65">
+                                {{ t.delivery_suburb_rates_note }}
+                            </p>
+                            <div class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                                <div
+                                    v-for="zone in deliveryZones.suburbs"
+                                    :key="zone.code"
+                                    class="flex items-center justify-between gap-3 rounded-lg border border-sushi-gold/20 bg-sushi-first/40 px-3 py-2.5 text-sm"
+                                >
+                                    <span class="text-sushi-silver/80">{{ zone.name }}</span>
+                                    <span class="shrink-0 font-semibold text-sushi-gold">{{ Number(zone.price).toFixed(0) }} MDL</span>
+                                </div>
+                            </div>
+                        </div>
                     </section>
 
                     <section class="rounded-xl border border-sushi-gold/40 bg-sushi-gold/10 p-4 sm:p-5">

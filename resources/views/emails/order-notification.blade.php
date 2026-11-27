@@ -163,6 +163,12 @@
             </div>
 
             @if ($order['delivery']['method'] === 'delivery')
+                @if (!empty($order['delivery']['zoneName'] ?? null))
+                    <div class="info-row">
+                        <span class="label">Район доставки:</span>
+                        <span class="value">{{ $order['delivery']['zoneName'] }}</span>
+                    </div>
+                @endif
                 <div class="info-row">
                     <span class="label">Тип адреса:</span>
                     <span class="value">

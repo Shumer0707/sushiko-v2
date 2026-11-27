@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\DeliveryZoneService;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -35,9 +36,10 @@ class LegalController extends Controller
         ]);
     }
 
-    public function delivery(): Response
+    public function delivery(DeliveryZoneService $deliveryZones): Response
     {
         return Inertia::render('Legal/Delivery', [
+            'deliveryZones' => $deliveryZones->options(),
             'meta' => [
                 'title' => __('legal.delivery_meta_title'),
                 'description' => __('legal.delivery_meta_description'),

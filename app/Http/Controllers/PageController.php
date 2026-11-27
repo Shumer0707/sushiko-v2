@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\DeliveryZoneService;
 use Inertia\Inertia;
 
 class PageController extends Controller
@@ -23,7 +24,7 @@ class PageController extends Controller
     /**
      * Страница корзины
      */
-    public function cart()
+    public function cart(DeliveryZoneService $deliveryZones)
     {
         return Inertia::render('Cart', [
             'meta' => [
@@ -36,6 +37,8 @@ class PageController extends Controller
                 'deliveryCost'          => config('shop.delivery_cost', 50),
                 'standardDeliveryThreshold' => config('shop.standard_delivery_min_amount', 200),
                 'highDeliveryCost' => config('shop.high_delivery_cost', 100),
+                'suburbMinimumOrderAmount' => config('shop.suburb_min_order_amount', 395),
+                'zones' => $deliveryZones->options(),
             ],
         ]);
     }

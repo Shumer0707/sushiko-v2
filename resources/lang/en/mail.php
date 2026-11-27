@@ -23,6 +23,7 @@ return [
     'order_email_delivery_pickup_hours' => 'Our working hours: ' . config('shop.work_time') . '',
 
     'order_email_delivery_address_label' => 'Delivery address',
+    'order_email_delivery_zone_label' => 'Delivery area',
     'order_email_delivery_address_details' => 'Apt. :apartment, entrance :entrance, floor :floor',
     'order_email_delivery_address_apartment' => 'Apt. :apartment',
     'order_email_delivery_address_entrance'  => 'entrance :entrance',

@@ -11,7 +11,13 @@ export const useCartStore = defineStore('cart', {
             deliveryCost: 50,
             standardDeliveryThreshold: 200,
             highDeliveryCost: 100,
+            suburbMinimumOrderAmount: 395,
+            zones: {
+                city: [],
+                suburbs: [],
+            },
         },
+        selectedDeliveryZoneCode: null,
         isSyncing: false,
     }),
 
@@ -40,39 +46,91 @@ export const useCartStore = defineStore('cart', {
 
         currency: (state) => state.items[0]?.product?.currency || 'MDL',
 
-        deliveryCost() {
-            if (this.items.length === 0) return 0
+        allDeliveryZones() {
+            return [...this.deliverySettings.zones.city, ...this.deliverySettings.zones.suburbs]
+        },
 
-            const total = Number(this.totalPrice)
+        selectedDeliveryZone() {
+            return this.allDeliveryZones.find((zone) => zone.code === this.selectedDeliveryZoneCode) || null
+        },
 
-            if (total < this.deliverySettings.standardDeliveryThreshold) {
-                return this.deliverySettings.highDeliveryCost
+        deliveryCostForZone() {
+            return (zoneCode) => {
+                if (this.items.length === 0 || !zoneCode) return 0
+
+                const zone = this.allDeliveryZones.find((item) => item.code === zoneCode)
+                if (!zone) return 0
+
+                if (zone.group === 'suburb') {
+                    return Number(zone.price) || 0
+                }
+
+                const total = Number(this.totalPrice)
+
+                if (total < this.deliverySettings.standardDeliveryThreshold) {
+                    return this.deliverySettings.highDeliveryCost
+                }
+
+                return total < this.deliverySettings.freeDeliveryThreshold ? this.deliverySettings.deliveryCost : 0
             }
+        },
 
-            return total < this.deliverySettings.freeDeliveryThreshold ? this.deliverySettings.deliveryCost : 0
+        deliveryCost() {
+            return this.deliveryCostForZone(this.selectedDeliveryZoneCode)
+        },
+
+        deliveryMinimumMetForZone() {
+            return (zoneCode) => {
+                const zone = this.allDeliveryZones.find((item) => item.code === zoneCode)
+                if (!zone || zone.group !== 'suburb') return true
+
+                return Number(this.totalPrice) >= this.deliverySettings.suburbMinimumOrderAmount
+            }
+        },
+
+        amountUntilDeliveryMinimumForZone() {
+            return (zoneCode) => {
+                const zone = this.allDeliveryZones.find((item) => item.code === zoneCode)
+                if (!zone || zone.group !== 'suburb') return 0
+
+                const remaining = this.deliverySettings.suburbMinimumOrderAmount - Number(this.totalPrice)
+                return remaining > 0 ? remaining.toFixed(2) : 0
+            }
+        },
+
+        deliveryMinimumMet() {
+            return this.deliveryMinimumMetForZone(this.selectedDeliveryZoneCode)
+        },
+
+        amountUntilDeliveryMinimum() {
+            return this.amountUntilDeliveryMinimumForZone(this.selectedDeliveryZoneCode)
         },
 
         isFreeDelivery() {
-            if (this.items.length === 0) return false
+            if (this.items.length === 0 || this.selectedDeliveryZone?.group !== 'city') return false
 
             const total = Number(this.totalPrice)
             return total >= this.deliverySettings.freeDeliveryThreshold
         },
 
         hasHighDeliveryCost() {
-            if (this.items.length === 0) return false
+            if (this.items.length === 0 || this.selectedDeliveryZone?.group !== 'city') return false
 
             const total = Number(this.totalPrice)
             return total < this.deliverySettings.standardDeliveryThreshold
         },
 
         amountUntilStandardDelivery() {
+            if (this.selectedDeliveryZone?.group !== 'city') return 0
+
             const total = Number(this.totalPrice)
             const remaining = this.deliverySettings.standardDeliveryThreshold - total
             return remaining > 0 ? remaining.toFixed(2) : 0
         },
 
         amountUntilFreeDelivery() {
+            if (this.selectedDeliveryZone?.group !== 'city') return 0
+
             const total = Number(this.totalPrice)
             const remaining = this.deliverySettings.freeDeliveryThreshold - total
 
@@ -100,7 +158,23 @@ export const useCartStore = defineStore('cart', {
                 deliveryCost: settings.deliveryCost ?? 0,
                 standardDeliveryThreshold: settings.standardDeliveryThreshold ?? 200,
                 highDeliveryCost: settings.highDeliveryCost ?? 100,
+                suburbMinimumOrderAmount: settings.suburbMinimumOrderAmount ?? 395,
+                zones: {
+                    city: settings.zones?.city ?? [],
+                    suburbs: settings.zones?.suburbs ?? [],
+                },
             }
+
+            if (!this.allDeliveryZones.some((zone) => zone.code === this.selectedDeliveryZoneCode)) {
+                this.selectedDeliveryZoneCode = null
+            }
+        },
+
+        setSelectedDeliveryZone(zoneCode) {
+            const normalizedCode = zoneCode || null
+            this.selectedDeliveryZoneCode = this.allDeliveryZones.some((zone) => zone.code === normalizedCode)
+                ? normalizedCode
+                : null
         },
 
         addToCart(product, quantity = 1, selectedAttributes = {}) {

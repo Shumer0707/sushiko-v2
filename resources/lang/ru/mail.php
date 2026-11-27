@@ -23,6 +23,7 @@ return [
     'order_email_delivery_pickup_hours' => 'Время работы: Пн-Вс 11:00 - 21:45 ',
 
     'order_email_delivery_address_label' => 'Адрес доставки',
+    'order_email_delivery_zone_label' => 'Район доставки',
     'order_email_delivery_address_details' => 'Кв. :apartment, подъезд :entrance, этаж :floor',
     'order_email_delivery_address_apartment' => 'Кв. :apartment',
     'order_email_delivery_address_entrance'  => 'подъезд :entrance',

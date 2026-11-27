@@ -181,7 +181,12 @@
                             </div>
                             <div>
                                 <dt class="text-xs text-gray-500">Доставка</dt>
-                                <dd>{{ o.delivery_cost ?? 0 }} {{ o.currency }}</dd>
+                                <dd>
+                                    {{ o.delivery_cost ?? 0 }} {{ o.currency }}
+                                    <span v-if="o.delivery_zone_name" class="mt-0.5 block text-xs text-gray-500">
+                                        {{ o.delivery_zone_name }}
+                                    </span>
+                                </dd>
                             </div>
                         </dl>
 
@@ -264,7 +269,12 @@
                                 {{ o.customer_phone || '—' }}
                             </td>
                             <td class="px-4 py-2 border">{{ o.total }} {{ o.currency }}</td>
-                            <td class="px-4 py-2 border">{{ o.delivery_cost ?? 0 }} {{ o.currency }}</td>
+                            <td class="px-4 py-2 border">
+                                {{ o.delivery_cost ?? 0 }} {{ o.currency }}
+                                <span v-if="o.delivery_zone_name" class="mt-0.5 block text-xs text-gray-500">
+                                    {{ o.delivery_zone_name }}
+                                </span>
+                            </td>
                             <td class="px-4 py-2 border font-semibold">{{ o.total_with_delivery }} {{ o.currency }}</td>
                             <td class="px-4 py-2 border">
                                 {{ o.currency }}

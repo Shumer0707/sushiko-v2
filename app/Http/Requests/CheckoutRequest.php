@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Services\DeliveryZoneService;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class CheckoutRequest extends FormRequest
 {
@@ -40,6 +42,11 @@ class CheckoutRequest extends FormRequest
         ];
 
         if ($this->input('delivery.method') === 'delivery') {
+            $rules['delivery.zone'] = [
+                'required',
+                'string',
+                Rule::in(app(DeliveryZoneService::class)->codes()),
+            ];
             $rules['delivery.addressType'] = 'required|in:house,apartment';
             $rules['delivery.address'] = 'required|string|max:255';
             $rules['delivery.houseNumber'] = 'required|string|max:50';
@@ -60,6 +67,8 @@ class CheckoutRequest extends FormRequest
         return [
             'privacy_accepted.required' => __('legal.checkout_required_error'),
             'privacy_accepted.accepted' => __('legal.checkout_required_error'),
+            'delivery.zone.required' => __('common.checkout_delivery_zone_required'),
+            'delivery.zone.in' => __('common.checkout_delivery_zone_required'),
         ];
     }
 

@@ -46,7 +46,60 @@ class DeliveryPricingTest extends TestCase
 
             $this->assertEquals($expectedDeliveryCost, (float) $order->delivery_cost);
             $this->assertEquals($subtotal + $expectedDeliveryCost, (float) $order->total_with_delivery);
+            $this->assertSame('centru', $order->delivery_zone_code);
         }
+    }
+
+    public function test_suburb_delivery_uses_a_fixed_price_regardless_of_the_order_subtotal(): void
+    {
+        Mail::fake();
+
+        $product = $this->createProduct();
+
+        foreach ([395, 700] as $subtotal) {
+            $product->update(['price' => $subtotal]);
+            $payload = $this->checkoutPayload($product, $subtotal, 110);
+            $payload['delivery']['zone'] = 'bacioi';
+
+            $this->post('/ru/order/checkout', $payload)->assertSessionHasNoErrors();
+
+            $order = Order::query()->latest('id')->firstOrFail();
+
+            $this->assertSame('bacioi', $order->delivery_zone_code);
+            $this->assertSame('Бэчиой', $order->delivery_zone_name);
+            $this->assertEquals(110, (float) $order->delivery_cost);
+            $this->assertEquals($subtotal + 110, (float) $order->total_with_delivery);
+        }
+    }
+
+    public function test_suburb_delivery_rejects_orders_below_the_minimum_product_total(): void
+    {
+        Mail::fake();
+
+        $product = $this->createProduct(394.99);
+        $payload = $this->checkoutPayload($product, 394.99, 110);
+        $payload['delivery']['zone'] = 'bacioi';
+
+        $this->post('/ru/order/checkout', $payload)->assertSessionHasErrors('delivery.zone');
+
+        $this->assertDatabaseCount('orders', 0);
+        Mail::assertNothingSent();
+    }
+
+    public function test_delivery_zone_is_required_and_must_exist_in_the_config(): void
+    {
+        Mail::fake();
+
+        $product = $this->createProduct(100);
+        $payload = $this->checkoutPayload($product, 100, 100);
+        unset($payload['delivery']['zone']);
+
+        $this->post('/ru/order/checkout', $payload)->assertSessionHasErrors('delivery.zone');
+
+        $payload['delivery']['zone'] = 'unknown-zone';
+
+        $this->post('/ru/order/checkout', $payload)->assertSessionHasErrors('delivery.zone');
+        $this->assertDatabaseCount('orders', 0);
     }
 
     public function test_pickup_is_always_free(): void
@@ -93,6 +146,7 @@ class DeliveryPricingTest extends TestCase
             ],
             'delivery' => [
                 'method' => 'delivery',
+                'zone' => 'centru',
                 'addressType' => 'house',
                 'address' => 'Test street',
                 'houseNumber' => '1',

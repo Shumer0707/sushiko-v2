@@ -12,6 +12,8 @@ class Order extends Model
         'customer_phone',
         'customer_email',
         'delivery_method',
+        'delivery_zone_code',
+        'delivery_zone_name',
         'address_type',
         'address',
         'house_number',

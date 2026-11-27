@@ -11,10 +11,11 @@ use App\Mail\OrderNotificationMail;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Services\DeliveryZoneService;
 
 class OrderController extends Controller
 {
-    public function store(CheckoutRequest $request)
+    public function store(CheckoutRequest $request, DeliveryZoneService $deliveryZones)
     {
         $data = $request->validated();
         $managerEmail = config('mail.manager_email', 'manager@sushiko.md');
@@ -23,10 +24,9 @@ class OrderController extends Controller
             DB::beginTransaction();
 
             $method = $data['delivery']['method'] ?? 'delivery';
-            $freeFrom = (float) config('shop.free_delivery_amount', 0);
-            $deliveryFee = (float) config('shop.delivery_cost', 0);
-            $standardDeliveryFrom = (float) config('shop.standard_delivery_min_amount', 200);
-            $highDeliveryFee = (float) config('shop.high_delivery_cost', 100);
+            $deliveryZone = $method === 'delivery'
+                ? $deliveryZones->find($data['delivery']['zone'] ?? null)
+                : null;
 
             $products = Product::with([
                 'translation',
@@ -83,14 +83,24 @@ class OrderController extends Controller
 
             $total = round($total, 2);
 
+            if ($deliveryZone) {
+                $minimumOrderAmount = $deliveryZones->minimumOrderAmount($deliveryZone['code']);
+
+                if ($minimumOrderAmount > 0 && $total < $minimumOrderAmount) {
+                    DB::rollBack();
+
+                    return back()->withErrors([
+                        'delivery.zone' => __('common.checkout_suburb_minimum_error', [
+                            'amount' => number_format($minimumOrderAmount, 0, '.', ''),
+                        ]),
+                    ]);
+                }
+            }
+
             if ($method === 'pickup') {
                 $deliveryCost = 0;
-            } elseif ($total < $standardDeliveryFrom) {
-                $deliveryCost = $highDeliveryFee;
-            } elseif ($freeFrom <= 0 || $total < $freeFrom) {
-                $deliveryCost = $deliveryFee;
             } else {
-                $deliveryCost = 0;
+                $deliveryCost = $deliveryZones->calculateCost($deliveryZone['code'], $total);
             }
 
             $totalWithDelivery = round($total + $deliveryCost, 2);
@@ -100,6 +110,8 @@ class OrderController extends Controller
                 'customer_phone'       => $data['customer']['phone'],
                 'customer_email'       => $data['customer']['email'] ?? null,
                 'delivery_method'      => $data['delivery']['method'],
+                'delivery_zone_code'   => $deliveryZone['code'] ?? null,
+                'delivery_zone_name'   => $deliveryZone['name'] ?? null,
                 'address_type'         => $data['delivery']['addressType'] ?? null,
                 'address'              => $data['delivery']['address'] ?? null,
                 'house_number'         => $data['delivery']['houseNumber'] ?? null,
@@ -135,6 +147,8 @@ class OrderController extends Controller
             $orderData['total'] = $total;
             $orderData['deliveryCost'] = $deliveryCost;
             $orderData['totalWithDelivery'] = $totalWithDelivery;
+            $orderData['delivery']['zoneCode'] = $deliveryZone['code'] ?? null;
+            $orderData['delivery']['zoneName'] = $deliveryZone['name'] ?? null;
 
             $clientTotalWithDelivery = round((float) ($data['totalWithDelivery'] ?? 0), 2);
             if ($clientTotalWithDelivery !== $totalWithDelivery) {

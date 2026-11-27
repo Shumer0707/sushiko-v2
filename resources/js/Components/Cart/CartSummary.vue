@@ -39,8 +39,8 @@
                             </span>
                         </span>
                     </div>
-                    <span class="font-medium text-sushi-gold flex-shrink-0">
-                        {{ (cartStore.unitPrice(item.product) * item.quantity).toFixed(2) }}
+                    <span class="flex-shrink-0 text-base font-semibold tabular-nums text-sushi-gold">
+                        {{ (cartStore.unitPrice(item.product) * item.quantity).toFixed(2) }} {{ currency }}
                     </span>
                 </div>
             </div>
@@ -70,6 +70,7 @@
                     <span v-if="!deliveryEnabled" class="col-start-2 row-start-1 shrink-0 text-sushi-silver">
                         {{ t.checkout_pickup }}
                     </span>
+                    <span v-else-if="!deliveryZone" class="col-start-2 row-start-1 shrink-0 text-sushi-silver/60">—</span>
                     <template v-else-if="isFreeDelivery">
                         <span class="col-start-2 row-start-1 shrink-0 text-right font-medium text-sushi-gold">
                             {{ t.cart_summary_free_delivery }}
@@ -81,6 +82,49 @@
                     <span v-else class="col-start-2 row-start-1 shrink-0 text-sushi-silver">
                         {{ deliveryCost }} {{ currency }}
                     </span>
+                </div>
+
+                <div v-if="deliveryEnabled">
+                    <label for="cart-delivery-zone" class="mb-2 block text-xs font-semibold text-sushi-silver/80">
+                        {{ t.checkout_delivery_zone_label }}
+                    </label>
+                    <div class="relative">
+                        <select
+                            id="cart-delivery-zone"
+                            :value="deliveryZone || ''"
+                            class="w-full appearance-none rounded-lg border-2 border-sushi-gold/30 bg-sushi-first px-4 py-3 pr-11 font-sans text-sm font-medium shadow-sm transition-all hover:border-sushi-gold/55 focus:border-sushi-gold focus:outline-none focus:ring-2 focus:ring-sushi-gold/30"
+                            :class="deliveryZone ? 'text-sushi-silver' : 'text-sushi-silver/55'"
+                            @change="$emit('update:deliveryZone', $event.target.value)"
+                        >
+                            <option value="" disabled class="bg-sushi-first text-sushi-silver/60">
+                                {{ t.checkout_delivery_zone_placeholder }}
+                            </option>
+                            <optgroup :label="t.checkout_delivery_zone_city_group" class="bg-sushi-dark text-sushi-gold">
+                                <option
+                                    v-for="zone in cartStore.deliverySettings.zones.city"
+                                    :key="zone.code"
+                                    :value="zone.code"
+                                    class="bg-sushi-first text-sushi-silver"
+                                >
+                                    {{ zone.name }}
+                                </option>
+                            </optgroup>
+                            <optgroup :label="t.checkout_delivery_zone_suburbs_group" class="bg-sushi-dark text-sushi-gold">
+                                <option
+                                    v-for="zone in cartStore.deliverySettings.zones.suburbs"
+                                    :key="zone.code"
+                                    :value="zone.code"
+                                    class="bg-sushi-first text-sushi-silver"
+                                >
+                                    {{ zone.name }} — {{ Number(zone.price).toFixed(2) }} {{ currency }}
+                                </option>
+                            </optgroup>
+                        </select>
+                        <i
+                            class="fa-solid fa-chevron-down pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-sushi-gold"
+                            aria-hidden="true"
+                        ></i>
+                    </div>
                 </div>
 
                 <a
@@ -95,7 +139,14 @@
 
                 <!-- Подсказка до бесплатной доставки -->
                 <div
-                    v-if="deliveryEnabled && isHighDeliveryCost && Number(amountUntilStandardDelivery) > 0"
+                    v-if="deliveryEnabled && isSuburbDeliveryZone && !deliveryMinimumMet"
+                    class="rounded bg-sushi-first/20 p-2 text-xs text-sushi-gold/80"
+                >
+                    💡 {{ t.cart_summary_suburb_minimum_add }} {{ amountUntilDeliveryMinimum }} {{ currency }} —
+                    {{ t.cart_summary_suburb_minimum_text }}
+                </div>
+                <div
+                    v-else-if="deliveryEnabled && isHighDeliveryCost && Number(amountUntilStandardDelivery) > 0"
                     class="text-xs text-sushi-gold/80 bg-sushi-first/20 rounded p-2"
                 >
                     💡 {{ t.cart_summary_until_standard }} {{ amountUntilStandardDelivery }} {{ currency }} —
@@ -122,7 +173,8 @@
             <!-- Кнопки -->
             <button
                 @click="$emit('checkout')"
-                class="block w-full bg-sushi-gold hover:bg-sushi-gold_op text-sushi-dark py-3 rounded-lg font-medium text-center transition-colors mb-3"
+                :disabled="deliveryEnabled && !deliveryMinimumMet"
+                class="mb-3 block w-full rounded-lg bg-sushi-gold py-3 text-center font-medium text-sushi-dark transition-colors hover:bg-sushi-gold_op disabled:cursor-not-allowed disabled:opacity-50"
             >
                 {{ t.cart_summary_checkout }}
             </button>
@@ -184,6 +236,10 @@
             type: Boolean,
             required: true,
         },
+        deliveryZone: {
+            type: String,
+            default: null,
+        },
         isFreeDelivery: {
             type: Boolean,
             required: true,
@@ -198,6 +254,18 @@
         },
         standardDeliveryCost: {
             type: Number,
+            required: true,
+        },
+        isSuburbDeliveryZone: {
+            type: Boolean,
+            required: true,
+        },
+        deliveryMinimumMet: {
+            type: Boolean,
+            required: true,
+        },
+        amountUntilDeliveryMinimum: {
+            type: [Number, String],
             required: true,
         },
         amountUntilFree: {
@@ -219,7 +287,7 @@
         return product?.gift_product?.name || ''
     }
 
-    defineEmits(['checkout', 'clear', 'update:deliveryEnabled'])
+    defineEmits(['checkout', 'clear', 'update:deliveryEnabled', 'update:deliveryZone'])
 </script>
 
 <style scoped>

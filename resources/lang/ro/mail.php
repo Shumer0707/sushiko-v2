@@ -23,6 +23,7 @@ return [
     'order_email_delivery_pickup_hours' => 'Programul de lucru: ' . config('shop.work_time') . '',
 
     'order_email_delivery_address_label' => 'Adresa de livrare',
+    'order_email_delivery_zone_label' => 'Zona de livrare',
     'order_email_delivery_address_details' => 'Ap. :apartment, scara :entrance, etaj :floor',
     'order_email_delivery_address_apartment' => 'Ap. :apartment',
     'order_email_delivery_address_entrance'  => 'scara :entrance',
