@@ -7,14 +7,13 @@ class DeliveryZoneService
     public function options(): array
     {
         return [
-            'city' => collect(config('shop.delivery_zones.city', []))
+            'city' => $this->sortOptions(collect(config('shop.delivery_zones.city', []))
                 ->map(fn (string $code) => $this->option($code, 'city'))
-                ->values()
-                ->all(),
-            'suburbs' => collect(config('shop.delivery_zones.suburbs', []))
+                ->all()),
+            'suburbs' => $this->sortOptions(collect(config('shop.delivery_zones.suburbs', []))
                 ->map(fn ($price, string $code) => $this->option($code, 'suburb', (float) $price))
                 ->values()
-                ->all(),
+                ->all()),
         ];
     }
 
@@ -90,5 +89,22 @@ class DeliveryZoneService
             'group' => $group,
             'price' => $price,
         ];
+    }
+
+    private function sortOptions(array $options): array
+    {
+        $collator = class_exists(\Collator::class)
+            ? new \Collator(app()->getLocale())
+            : null;
+
+        usort($options, function (array $left, array $right) use ($collator): int {
+            $result = $collator
+                ? $collator->compare($left['name'], $right['name'])
+                : strnatcasecmp($left['name'], $right['name']);
+
+            return $result ?: strcmp($left['code'], $right['code']);
+        });
+
+        return $options;
     }
 }

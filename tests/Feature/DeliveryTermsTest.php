@@ -30,11 +30,12 @@ class DeliveryTermsTest extends TestCase
                     ->where('translations.legal.delivery_rate_from_600', fn($value) => filled($value))
                     ->has('deliveryZones.city', 10)
                     ->has('deliveryZones.suburbs', 19)
-                    ->where('deliveryZones.city.9.code', 'telecentru')
-                    ->where('deliveryZones.suburbs.0.code', 'bacioi')
-                    ->where('deliveryZones.suburbs.4.code', 'codru')
-                    ->where('deliveryZones.suburbs.4.price', 75)
-                    ->where('deliveryZones.suburbs.0.price', 110));
+                    ->where('deliveryZones.city.0.code', 'botanica')
+                    ->where('deliveryZones.suburbs.0.code', 'aeroport')
+                    ->where('deliveryZones.suburbs.0.price', 170)
+                    ->where('deliveryZones.suburbs', fn ($zones) => $zones->contains(
+                        fn ($zone) => $zone['code'] === 'codru' && $zone['price'] === 75
+                    )));
         }
     }
 
@@ -50,24 +51,26 @@ class DeliveryTermsTest extends TestCase
 
     public function test_cart_exposes_localized_delivery_zones(): void
     {
-        $expectedFirstCityZone = [
+        $expectedCentreNames = [
             'ru' => 'Центр',
             'ro' => 'Centru',
             'en' => 'Centre',
         ];
 
-        foreach ($expectedFirstCityZone as $locale => $zoneName) {
+        foreach ($expectedCentreNames as $locale => $zoneName) {
             $this->get("/{$locale}/cart")
                 ->assertOk()
                 ->assertInertia(fn (Assert $page) => $page
                     ->component('Cart')
                     ->has('deliverySettings.zones.city', 10)
                     ->has('deliverySettings.zones.suburbs', 19)
-                    ->where('deliverySettings.zones.city.0.code', 'centru')
-                    ->where('deliverySettings.zones.city.0.name', $zoneName)
+                    ->where('deliverySettings.zones.city.0.code', 'botanica')
+                    ->where('deliverySettings.zones.city', fn ($zones) => $zones->contains(
+                        fn ($zone) => $zone['code'] === 'centru' && $zone['name'] === $zoneName
+                    ))
                     ->where('deliverySettings.suburbMinimumOrderAmount', 395)
-                    ->where('deliverySettings.zones.suburbs.18.code', 'aeroport')
-                    ->where('deliverySettings.zones.suburbs.18.price', 170));
+                    ->where('deliverySettings.zones.suburbs.0.code', 'aeroport')
+                    ->where('deliverySettings.zones.suburbs.0.price', 170));
         }
     }
 }

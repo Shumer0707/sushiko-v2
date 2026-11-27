@@ -60,6 +60,135 @@
 
                     <!-- Форма -->
                     <form @submit.prevent="submitOrder" class="space-y-4">
+                        <div class="rounded-lg border border-sushi-gold/30 bg-sushi-first/20 p-4">
+                            <label class="mb-3 block text-sm font-semibold text-sushi-silver">
+                                {{ t.checkout_delivery_method_label }}
+                                <span class="text-red-400">{{ t.checkout_required }}</span>
+                            </label>
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <label
+                                    class="flex cursor-pointer items-center rounded-lg border bg-sushi-first p-3 transition-colors"
+                                    :class="
+                                        form.deliveryMethod === 'pickup'
+                                            ? 'border-sushi-gold bg-sushi-gold/10'
+                                            : 'border-sushi-dark hover:border-sushi-gold/50'
+                                    "
+                                >
+                                    <input
+                                        v-model="form.deliveryMethod"
+                                        type="radio"
+                                        value="pickup"
+                                        class="mr-3 flex-shrink-0"
+                                        required
+                                    />
+                                    <span class="text-sm text-sushi-silver sm:text-base">{{ t.checkout_pickup }}</span>
+                                </label>
+                                <label
+                                    class="flex cursor-pointer items-center rounded-lg border bg-sushi-first p-3 transition-colors"
+                                    :class="
+                                        form.deliveryMethod === 'delivery'
+                                            ? 'border-sushi-gold bg-sushi-gold/10'
+                                            : 'border-sushi-dark hover:border-sushi-gold/50'
+                                    "
+                                >
+                                    <input
+                                        v-model="form.deliveryMethod"
+                                        type="radio"
+                                        value="delivery"
+                                        class="mr-3 flex-shrink-0"
+                                        required
+                                    />
+                                    <span class="text-sm text-sushi-silver sm:text-base">{{ t.checkout_delivery }}</span>
+                                </label>
+                            </div>
+                            <p v-if="getError('delivery.method')" class="mt-1 text-xs text-red-400">
+                                {{ getError('delivery.method') }}
+                            </p>
+
+                            <div v-if="form.deliveryMethod === 'delivery'" class="mt-4">
+                                <label for="checkout-delivery-zone" class="mb-2 block text-sm font-semibold text-sushi-silver/90">
+                                    {{ t.checkout_delivery_zone_label }}
+                                    <span class="text-red-400">{{ t.checkout_required }}</span>
+                                </label>
+                                <div class="relative">
+                                    <select
+                                        id="checkout-delivery-zone"
+                                        v-model="form.deliveryZone"
+                                        required
+                                        class="w-full appearance-none rounded-lg border-2 bg-sushi-first px-4 py-3 pr-11 font-sans text-sm font-medium shadow-sm transition-all hover:border-sushi-gold/55 focus:border-sushi-gold focus:outline-none focus:ring-2 focus:ring-sushi-gold/30 sm:text-base"
+                                        :class="[
+                                            getError('delivery.zone') ? 'border-red-400' : 'border-sushi-gold/30',
+                                            form.deliveryZone ? 'text-sushi-silver' : 'text-sushi-silver/55',
+                                        ]"
+                                    >
+                                        <option value="" disabled class="bg-sushi-first text-sushi-silver/60">
+                                            {{ t.checkout_delivery_zone_placeholder }}
+                                        </option>
+                                        <optgroup :label="t.checkout_delivery_zone_city_group" class="bg-sushi-dark text-sushi-gold">
+                                            <option
+                                                v-for="zone in cityDeliveryZones"
+                                                :key="zone.code"
+                                                :value="zone.code"
+                                                class="bg-sushi-first text-sushi-silver"
+                                            >
+                                                {{ zone.name }}
+                                            </option>
+                                        </optgroup>
+                                        <optgroup :label="t.checkout_delivery_zone_suburbs_group" class="bg-sushi-dark text-sushi-gold">
+                                            <option
+                                                v-for="zone in suburbDeliveryZones"
+                                                :key="zone.code"
+                                                :value="zone.code"
+                                                class="bg-sushi-first text-sushi-silver"
+                                            >
+                                                {{ zone.name }} — {{ money(zone.price) }} {{ cartStore.currency }}
+                                            </option>
+                                        </optgroup>
+                                    </select>
+                                    <i
+                                        class="fa-solid fa-chevron-down pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-sushi-gold"
+                                        aria-hidden="true"
+                                    ></i>
+                                </div>
+                                <p v-if="getError('delivery.zone')" class="mt-1 text-xs text-red-400">
+                                    {{ getError('delivery.zone') }}
+                                </p>
+                                <p
+                                    v-else-if="isSuburbDeliveryZone && !deliveryMinimumMet"
+                                    class="mt-2 rounded bg-sushi-gold/10 p-2 text-xs leading-relaxed text-sushi-gold"
+                                >
+                                    💡 {{ t.cart_summary_suburb_minimum_add }} {{ amountUntilDeliveryMinimum }}
+                                    {{ cartStore.currency }} — {{ t.cart_summary_suburb_minimum_text }}
+                                </p>
+                            </div>
+
+                            <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                                <a
+                                    :href="localizedRoute('/delivery')"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="inline-flex items-center gap-1.5 text-xs text-sushi-gold underline decoration-sushi-gold/60 underline-offset-4 transition hover:text-sushi-silver sm:text-sm"
+                                >
+                                    {{ legal.delivery_terms_link }}
+                                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                                </a>
+                                <span v-if="form.deliveryMethod === 'delivery'" class="text-[11px] text-sushi-silver/55 sm:text-xs">
+                                    {{ t.checkout_delivery_zone_note }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div v-if="!deliverySelectionReady" class="pt-1">
+                            <button
+                                type="button"
+                                @click="handleClose"
+                                class="w-full rounded-lg border border-sushi-dark bg-sushi-first py-3 text-sm font-medium text-sushi-silver transition-colors hover:bg-sushi-first/80 sm:text-base"
+                            >
+                                {{ t.checkout_cancel }}
+                            </button>
+                        </div>
+
+                        <template v-if="deliverySelectionReady">
                         <!-- Имя и Телефон (2 колонки) -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <!-- Имя -->
@@ -142,68 +271,6 @@
                             </p>
                         </div>
 
-                        <!-- Способ получения -->
-                        <div>
-                            <label class="block text-sm font-medium text-sushi-silver mb-3">
-                                {{ t.checkout_delivery_method_label }}
-                                <span class="text-red-400">{{ t.checkout_required }}</span>
-                            </label>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <label
-                                    class="flex items-center p-3 bg-sushi-first border rounded-lg cursor-pointer transition-colors"
-                                    :class="
-                                        form.deliveryMethod === 'pickup'
-                                            ? 'border-sushi-gold bg-sushi-gold/10'
-                                            : 'border-sushi-dark hover:border-sushi-gold/50'
-                                    "
-                                >
-                                    <input
-                                        v-model="form.deliveryMethod"
-                                        type="radio"
-                                        value="pickup"
-                                        class="mr-3 flex-shrink-0"
-                                        required
-                                    />
-                                    <span class="text-sushi-silver text-sm sm:text-base">{{ t.checkout_pickup }}</span>
-                                </label>
-                                <label
-                                    class="flex items-center p-3 bg-sushi-first border rounded-lg cursor-pointer transition-colors"
-                                    :class="
-                                        form.deliveryMethod === 'delivery'
-                                            ? 'border-sushi-gold bg-sushi-gold/10'
-                                            : 'border-sushi-dark hover:border-sushi-gold/50'
-                                    "
-                                >
-                                    <input
-                                        v-model="form.deliveryMethod"
-                                        type="radio"
-                                        value="delivery"
-                                        class="mr-3 flex-shrink-0"
-                                        required
-                                    />
-                                    <span class="text-sushi-silver text-sm sm:text-base">{{ t.checkout_delivery }}</span>
-                                </label>
-                            </div>
-                            <p v-if="getError('delivery.method')" class="text-red-400 text-xs mt-1">
-                                {{ getError('delivery.method') }}
-                            </p>
-                            <a
-                                :href="localizedRoute('/delivery')"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="mt-2 inline-flex items-center gap-1.5 text-xs text-sushi-gold underline decoration-sushi-gold/60 underline-offset-4 transition hover:text-sushi-silver sm:text-sm"
-                            >
-                                {{ legal.delivery_terms_link }}
-                                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
-                            </a>
-                            <p
-                                v-if="form.deliveryMethod === 'delivery'"
-                                class="mt-1 text-[11px] text-sushi-silver/55 sm:text-xs"
-                            >
-                                {{ t.checkout_delivery_zone_note }}
-                            </p>
-                        </div>
-
                         <!-- Адрес самовывоза (если выбран самовывоз) -->
                         <div
                             v-if="form.deliveryMethod === 'pickup'"
@@ -219,63 +286,6 @@
                             v-if="form.deliveryMethod === 'delivery'"
                             class="space-y-4 bg-sushi-first/10 border border-sushi-first rounded-lg p-4"
                         >
-                            <div>
-                                <label for="checkout-delivery-zone" class="mb-2 block text-sm font-semibold text-sushi-silver/90">
-                                    {{ t.checkout_delivery_zone_label }}
-                                    <span class="text-red-400">{{ t.checkout_required }}</span>
-                                </label>
-                                <div class="relative">
-                                    <select
-                                        id="checkout-delivery-zone"
-                                        v-model="form.deliveryZone"
-                                        required
-                                        class="w-full appearance-none rounded-lg border-2 bg-sushi-first px-4 py-3 pr-11 font-sans text-sm font-medium shadow-sm transition-all hover:border-sushi-gold/55 focus:border-sushi-gold focus:outline-none focus:ring-2 focus:ring-sushi-gold/30 sm:text-base"
-                                        :class="[
-                                            getError('delivery.zone') ? 'border-red-400' : 'border-sushi-gold/30',
-                                            form.deliveryZone ? 'text-sushi-silver' : 'text-sushi-silver/55',
-                                        ]"
-                                    >
-                                        <option value="" disabled class="bg-sushi-first text-sushi-silver/60">
-                                            {{ t.checkout_delivery_zone_placeholder }}
-                                        </option>
-                                        <optgroup :label="t.checkout_delivery_zone_city_group" class="bg-sushi-dark text-sushi-gold">
-                                            <option
-                                                v-for="zone in cityDeliveryZones"
-                                                :key="zone.code"
-                                                :value="zone.code"
-                                                class="bg-sushi-first text-sushi-silver"
-                                            >
-                                                {{ zone.name }}
-                                            </option>
-                                        </optgroup>
-                                        <optgroup :label="t.checkout_delivery_zone_suburbs_group" class="bg-sushi-dark text-sushi-gold">
-                                            <option
-                                                v-for="zone in suburbDeliveryZones"
-                                                :key="zone.code"
-                                                :value="zone.code"
-                                                class="bg-sushi-first text-sushi-silver"
-                                            >
-                                                {{ zone.name }} — {{ money(zone.price) }} {{ cartStore.currency }}
-                                            </option>
-                                        </optgroup>
-                                    </select>
-                                    <i
-                                        class="fa-solid fa-chevron-down pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-sushi-gold"
-                                        aria-hidden="true"
-                                    ></i>
-                                </div>
-                                <p v-if="getError('delivery.zone')" class="mt-1 text-xs text-red-400">
-                                    {{ getError('delivery.zone') }}
-                                </p>
-                                <p
-                                    v-else-if="isSuburbDeliveryZone && !deliveryMinimumMet"
-                                    class="mt-2 rounded bg-sushi-gold/10 p-2 text-xs leading-relaxed text-sushi-gold"
-                                >
-                                    💡 {{ t.cart_summary_suburb_minimum_add }} {{ amountUntilDeliveryMinimum }}
-                                    {{ cartStore.currency }} — {{ t.cart_summary_suburb_minimum_text }}
-                                </p>
-                            </div>
-
                             <!-- Тип адреса -->
                             <div>
                                 <label class="block text-sm font-medium text-sushi-silver mb-3">
@@ -555,6 +565,7 @@
                                 {{ t.checkout_cancel }}
                             </button>
                         </div>
+                        </template>
                     </form>
                 </div>
             </div>
@@ -678,6 +689,9 @@
     const isSuburbDeliveryZone = computed(() => selectedDeliveryZone.value?.group === 'suburb')
     const deliveryMinimumMet = computed(
         () => form.value.deliveryMethod === 'pickup' || cartStore.deliveryMinimumMetForZone(form.value.deliveryZone)
+    )
+    const deliverySelectionReady = computed(
+        () => form.value.deliveryMethod === 'pickup' || (!!selectedDeliveryZone.value && deliveryMinimumMet.value)
     )
     const amountUntilDeliveryMinimum = computed(() =>
         cartStore.amountUntilDeliveryMinimumForZone(form.value.deliveryZone)
