@@ -81,6 +81,7 @@
     import { Swiper, SwiperSlide } from 'swiper/vue'
     import { Navigation } from 'swiper/modules'
     import FadeImage from '@/Components/UI/FadeImage.vue'
+    import { scrollToElement } from '@/utils/scrollToElement'
 
     // Импортируем стили Swiper
     import 'swiper/css'
@@ -99,15 +100,7 @@
         // Скроллим к секции категории на главной странице
         const element = document.getElementById(`category-${category.id}`)
         if (element) {
-            // Плавный скролл с отступом для fixed header
-            const headerOffset = 100 // отступ сверху
-            const elementPosition = element.getBoundingClientRect().top
-            const offsetPosition = elementPosition + window.pageYOffset - headerOffset
-
-            window.scrollTo({
-                top: offsetPosition,
-                behavior: 'smooth',
-            })
+            scrollToElement(element)
         } else {
             // Если секции нет - переходим на страницу категории
             router.visit(`/category/${category.slug}`)

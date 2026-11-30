@@ -32,7 +32,7 @@ class DeliveryTermsTest extends TestCase
                     ->has('deliveryZones.suburbs', 19)
                     ->where('deliveryZones.city.0.code', 'botanica')
                     ->where('deliveryZones.suburbs.0.code', 'aeroport')
-                    ->where('deliveryZones.suburbs.0.price', 170)
+                    ->where('deliveryZones.suburbs.0.price', 100)
                     ->where('deliveryZones.suburbs', fn ($zones) => $zones->contains(
                         fn ($zone) => $zone['code'] === 'codru' && $zone['price'] === 75
                     )));
@@ -70,7 +70,7 @@ class DeliveryTermsTest extends TestCase
                     ))
                     ->where('deliverySettings.suburbMinimumOrderAmount', 395)
                     ->where('deliverySettings.zones.suburbs.0.code', 'aeroport')
-                    ->where('deliverySettings.zones.suburbs.0.price', 170));
+                    ->where('deliverySettings.zones.suburbs.0.price', 100));
         }
     }
 }

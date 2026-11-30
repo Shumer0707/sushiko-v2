@@ -1,5 +1,4 @@
 <script setup>
-    import { onMounted } from 'vue'
     import AppHead from '@/Components/Seo/Head.vue'
     import BannerGallery from '@/Components/Home/BannerGallery.vue'
     import SeoBlock from '@/Components/Home/SeoBlock.vue'
@@ -26,31 +25,6 @@
             type: Array,
             default: () => [],
         },
-    })
-
-    // 🎯 ОБРАБОТКА ПРОКРУТКИ после загрузки страницы
-    onMounted(() => {
-        // Проверяем, есть ли хеш в URL (например: /ru#category-5)
-        const hash = window.location.hash
-
-        if (hash) {
-            // Даём странице время отрендериться (300ms обычно достаточно)
-            setTimeout(() => {
-                const element = document.querySelector(hash) // ищем элемент по ID
-
-                if (element) {
-                    // Плавная прокрутка с учётом высоты хедера
-                    const headerOffset = 100 // отступ сверху для хедера
-                    const elementPosition = element.getBoundingClientRect().top
-                    const offsetPosition = elementPosition + window.pageYOffset - headerOffset
-
-                    window.scrollTo({
-                        top: offsetPosition,
-                        behavior: 'smooth',
-                    })
-                }
-            }, 300)
-        }
     })
 </script>
 

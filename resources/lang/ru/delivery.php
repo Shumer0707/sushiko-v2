@@ -28,7 +28,7 @@ return [
         'truseni' => 'Трушены',
         'schinoasa' => 'Скиноаса',
         'gratiesti' => 'Грэтиешты',
-        'bukkani' => 'Буккань',
+        'bubuieci' => 'Бубуечь',
         'nimoreni' => 'Неморены',
         'aeroport' => 'Аэропорт',
     ],

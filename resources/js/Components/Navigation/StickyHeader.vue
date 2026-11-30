@@ -1,5 +1,6 @@
 <template>
     <div
+        data-sticky-header
         :class="[
             'fixed top-0 left-0 right-0 bg-sushi-dark shadow-xl z-50 transition-transform duration-300 border-b border-gray-700',
             isVisible ? 'translate-y-0' : '-translate-y-full',
@@ -58,6 +59,7 @@
     import MobileMenu from '@/Components/Navigation/MobileMenu.vue'
     import { ref, onMounted, onUnmounted } from 'vue'
     import BurgerButton from '@/Components/Navigation/BurgerButton.vue'
+    import { scrollToElement, setPendingScrollTarget } from '@/utils/scrollToElement'
 
     const page = usePage()
     const categories = page.props.navigation_categories
@@ -107,21 +109,14 @@
                 mobileMenuOverlay.close()
 
                 // Плавная прокрутка с учётом высоты sticky header
-                const headerOffset = 100
-                const elementPosition = element.getBoundingClientRect().top
-                const offsetPosition = elementPosition + window.pageYOffset - headerOffset
-
-                window.scrollTo({
-                    top: offsetPosition,
-                    behavior: 'smooth',
-                })
+                scrollToElement(element)
             }
         } else {
             // ❌ МЫ НА ДРУГОЙ СТРАНИЦЕ - переходим на главную с хешем
             mobileMenuOverlay.close()
 
-            // Переход на главную + хеш
-            router.visit(localizedRoute('/') + `#category-${categoryId}`)
+            setPendingScrollTarget(`category-${categoryId}`)
+            router.visit(localizedRoute('/'))
         }
     }
 

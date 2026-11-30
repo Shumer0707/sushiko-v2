@@ -90,6 +90,7 @@
     import MobileMenu from '@/Components/Navigation/MobileMenu.vue'
     import MiniCart from '@/Components/Navigation/MiniCart.vue'
     import BurgerButton from '@/Components/Navigation/BurgerButton.vue'
+    import { scrollToElement, setPendingScrollTarget } from '@/utils/scrollToElement'
     import { Link, usePage, router } from '@inertiajs/vue3'
 
     const page = usePage()
@@ -128,22 +129,13 @@
                 // Закрываем мобильное меню (если оно открыто)
                 closeMobileMenu()
 
-                // Плавная прокрутка с учётом высоты хедера
-                const headerOffset = 100 // отступ сверху для хедера (в пикселях)
-                const elementPosition = element.getBoundingClientRect().top // позиция элемента относительно viewport
-                const offsetPosition = elementPosition + window.pageYOffset - headerOffset // финальная позиция с учётом скролла
-
-                // Прокручиваем плавно
-                window.scrollTo({
-                    top: offsetPosition,
-                    behavior: 'smooth',
-                })
+                scrollToElement(element)
             }
         } else {
             closeMobileMenu()
 
-            // Переходим на главную + добавляем хеш (например: /ru#category-5)
-            router.visit(localizedRoute('/') + `#category-${categoryId}`)
+            setPendingScrollTarget(`category-${categoryId}`)
+            router.visit(localizedRoute('/'))
         }
     }
 </script>

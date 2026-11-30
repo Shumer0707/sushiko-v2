@@ -1,55 +1,75 @@
 <script setup>
-    import { onMounted, nextTick } from 'vue'
+    import { nextTick, onMounted, onUnmounted } from 'vue'
     import { router } from '@inertiajs/vue3'
+    import {
+        clearPendingScrollTarget,
+        getPendingScrollTarget,
+        scrollToElement,
+    } from '@/utils/scrollToElement'
 
-    /**
-     * Плавный скролл к якорю после загрузки страницы
-     */
-    function smoothScrollToHash() {
-        if (!window.location.hash) return
+    let scrollAttempt = 0
+    let removeNavigateListener = null
 
-        const hash = window.location.hash.substring(1) // убираем #
+    const wait = (delay) => new Promise((resolve) => window.setTimeout(resolve, delay))
 
-        // Удаляем хэш из URL сразу
-        const urlWithoutHash = window.location.pathname + window.location.search
-        window.history.replaceState(null, '', urlWithoutHash)
+    async function smoothScrollToHash() {
+        const hashTarget = window.location.hash
+            ? decodeURIComponent(window.location.hash.slice(1))
+            : null
+        const pendingTarget = getPendingScrollTarget()
+        const targetId = hashTarget || pendingTarget
 
-        // Ищем элемент
-        const element = document.getElementById(hash)
+        if (!targetId) return
 
-        if (element) {
-            // Задержка для рендера Vue
-            setTimeout(() => {
-                const headerOffset = 100
-                const elementPosition = element.getBoundingClientRect().top
-                const offsetPosition = elementPosition + window.pageYOffset - headerOffset
+        const attempt = ++scrollAttempt
 
-                // Плавный скролл
-                window.scrollTo({
-                    top: offsetPosition,
-                    behavior: 'smooth',
-                })
-            }, 400)
-        } else {
-            console.log('⚠️ Элемент не найден:', hash)
+        // Product sections appear after ProductsMenu initializes its store.
+        // Wait for the real target instead of racing the render with a timeout.
+        for (let index = 0; index < 30; index += 1) {
+            await nextTick()
+
+            if (attempt !== scrollAttempt) return
+
+            const element = document.getElementById(targetId)
+
+            if (element) {
+                scrollToElement(element)
+
+                if (pendingTarget) {
+                    clearPendingScrollTarget()
+                }
+
+                if (hashTarget) {
+                    // Keep Inertia's history payload intact when cleaning the URL.
+                    const urlWithoutHash = window.location.pathname + window.location.search
+                    window.history.replaceState(window.history.state, '', urlWithoutHash)
+                }
+
+                return
+            }
+
+            await wait(50)
         }
     }
 
-    // При первой загрузке
     onMounted(() => {
-        nextTick(() => {
+        smoothScrollToHash()
+
+        removeNavigateListener = router.on('navigate', () => {
             smoothScrollToHash()
         })
     })
 
-    // При переходах через Inertia
-    router.on('navigate', () => {
-        nextTick(() => {
-            smoothScrollToHash()
-        })
+    onUnmounted(() => {
+        scrollAttempt += 1
+
+        if (typeof removeNavigateListener === 'function') {
+            removeNavigateListener()
+            removeNavigateListener = null
+        }
     })
 </script>
 
 <template>
-    <!-- Компонент без UI -->
+    <!-- Component without UI -->
 </template>

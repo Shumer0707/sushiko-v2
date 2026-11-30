@@ -101,13 +101,6 @@
         background: transparent;
     }
 
-    @supports (content-visibility: auto) {
-        .category-section {
-            content-visibility: auto;
-            contain-intrinsic-size: auto 1000px;
-        }
-    }
-
     @media (min-width: 768px) {
         .category-section {
             animation: fadeIn 0.6s ease-out;

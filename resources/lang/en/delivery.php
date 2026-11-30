@@ -28,7 +28,7 @@ return [
         'truseni' => 'Trușeni',
         'schinoasa' => 'Schinoasa',
         'gratiesti' => 'Grătiești',
-        'bukkani' => 'Bucani',
+        'bubuieci' => 'Bubuieci',
         'nimoreni' => 'Nimoreni',
         'aeroport' => 'Airport',
     ],
